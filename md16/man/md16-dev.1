@@ -1,0 +1,62 @@
+.TH MD16-DEV 1 "2026-12-18" "MD-16 Firmware" "User Commands"
+.SH NAME
+md16-dev \- build, test, and simulate the MD-16 16-track Machinedrum-inspired firmware for M-VAVE FM-1
+.SH SYNOPSIS
+.B md16-dev
+.I command
+[\fIoptions\fR]
+.SH DESCRIPTION
+.B md16-dev
+is the developer CLI for the portable C11
+.B MD-16
+drum synthesizer firmware targeting the M-VAVE FM-1 (JieLi AC791N via \fIm-vave/fm1_open\fR).
+It compiles and runs the full Milestone 1-5 native C11 verification suite (verifying all
+14 struct sizes via
+.BR _Static_assert ,
+4,096-node intrusive linked P-Lock stress tests, Control-All + P-Lock island immunity,
+atomic \fBRELOAD KIT\fR, all 19 audio/UW machines, 64-step polymetric sequencer, 64-link
+Pattern Chaining, 64-row Song Mode, \fBCTR-AL/8P/FX\fR & \fBM_MIDI\fR machines,
+\fBtrig_link\fR layering, track step rotation, 24-PPQN MIDI clock sync, 240x240 16-line
+partial-DMA TFT rendering, 27-key input mapping, and 36 KB A/B ping-pong Flash bank
+persistence with brownout recovery), renders a 4-bar 132 BPM stereo demo WAV, and serves
+the interactive 240x240 TFT browser simulator.
+.SH COMMANDS
+.TP
+.B test
+Compile the C11 DSP and sequencer core with \fB-std=c11 -O2 -Wall -Wextra -Werror\fR,
+run all unit/stress tests, and render \fIbuild/md16_demo.wav\fR.
+.TP
+.B wasm
+Compile the live browser WebAssembly module (\fIbuild/md16.js\fR and \fIbuild/md16.wasm\fR)
+using local \fBemcc\fR or automatically via the \fBemscripten/emsdk\fR Docker image.
+.TP
+.B fwsc
+Compile the C11 firmware against \fIm-vave/fm1_open\fR using the JieLi PI32v2 2.5.3
+toolchain inside the \fBmd16-jieli\fR Wine Docker image, link \fIsdk.elf\fR, and pack
+the flashable \fIbuild/MD16_FM1.fwsc\fR firmware image.
+.TP
+.B sim [\-\-port \fIPORT\fB]
+Serve the interactive 240x240 TFT + 16-track browser simulator and native WAV player
+on \fIhttp://127.0.0.1:PORT/web/index.html\fR (default port: 8791).
+.TP
+.B status
+Report build artifact status and available local toolchains (\fBgcc\fR, \fBmake\fR, \fBemcc\fR, \fBpython3\fR, \fBgit\fR).
+.TP
+.B man
+Display this manual page.
+.SH FILES
+.TP
+.I md16/Makefile
+Native C11 and Emscripten WASM build rules.
+.TP
+.I md16/build/MD16_FM1.fwsc
+Flashable M-VAVE FM-1 (AC791N) firmware image produced by \fBmd16-dev fwsc\fR.
+.TP
+.I md16/build/md16_demo.wav
+4-bar 132 BPM stereo demo rendered by the native C11 DSP engine.
+.TP
+.I md16/web/index.html
+Interactive browser simulator with 240x240 TFT canvas and 16-step grid.
+.SH SEE ALSO
+.BR make (1),
+.BR gcc (1)

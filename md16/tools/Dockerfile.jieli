@@ -1,0 +1,11 @@
+FROM debian:trixie-slim
+
+RUN dpkg --add-architecture i386 && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+        wine wine32 wine64 innoextract python3 ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+ENV WINEDEBUG=-all
+ENV WINEPREFIX=/tmp/wineprefix
+WORKDIR /work

@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""MD-16 developer CLI: build, test, render demo WAV, launch browser simulator, and inspect man page."""
+
+from __future__ import annotations
+
+import argparse
+import http.server
+import os
+import shutil
+import socketserver
+import subprocess
+import sys
+from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+MAN_PAGE = PROJECT_DIR / "man" / "md16-dev.1"
+
+
+def cmd_test(_args: argparse.Namespace) -> int:
+    res = subprocess.run(["make", "-C", str(PROJECT_DIR), "test"])
+    return res.returncode
+
+
+def _docker_env() -> dict[str, str]:
+    docker_cfg = PROJECT_DIR / "toolchain" / ".docker"
+    docker_cfg.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["DOCKER_CONFIG"] = str(docker_cfg)
+    return env
+
+
+def cmd_wasm(_args: argparse.Namespace) -> int:
+    if shutil.which("emcc"):
+        return subprocess.run(["make", "-C", str(PROJECT_DIR), "wasm"]).returncode
+    if shutil.which("docker"):
+        uid_gid = f"{os.getuid()}:{os.getgid()}"
+        return subprocess.run(
+            [
+                "docker", "run", "--rm", "-u", uid_gid,
+                "-v", f"{PROJECT_DIR}:/src", "-w", "/src",
+                "emscripten/emsdk", "make", "wasm",
+            ],
+            env=_docker_env(),
+        ).returncode
+    print("Error: Neither emcc nor docker is installed on PATH.", file=sys.stderr)
+    return 1
+
+
+def cmd_fwsc(_args: argparse.Namespace) -> int:
+    if not shutil.which("docker"):
+        print("Error: docker is required to run the md16-jieli Wine PI32v2 toolchain.", file=sys.stderr)
+        return 1
+    repo_root = PROJECT_DIR.parent
+    uid_gid = f"{os.getuid()}:{os.getgid()}"
+    return subprocess.run(
+        [
+            "docker", "run", "--rm", "-u", uid_gid,
+            "-e", "HOME=/tmp/md16_home",
+            "-e", "WINEPREFIX=/tmp/md16_home/wine",
+            "-e", "WINEDEBUG=-all",
+            "-v", f"{repo_root}:/work",
+            "md16-jieli", "bash", "-c",
+            "mkdir -p /tmp/md16_home && wineboot --init && wineserver -w && "
+            "wineserver -p300 && python3 /work/md16/tools/build_fwsc.py",
+        ],
+        env=_docker_env(),
+    ).returncode
+
+
+def cmd_sim(args: argparse.Namespace) -> int:
+    demo_wav = PROJECT_DIR / "build" / "md16_demo.wav"
+    if not demo_wav.is_file():
+        rc = cmd_test(args)
+        if rc != 0:
+            return rc
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *h_args, **h_kwargs):
+            super().__init__(*h_args, directory=str(PROJECT_DIR), **h_kwargs)
+
+    port = int(args.port)
+    socketserver.TCPServer.allow_reuse_address = True
+    with socketserver.TCPServer(("127.0.0.1", port), Handler) as httpd:
+        print(f"MD-16 Simulator running at http://127.0.0.1:{port}/web/index.html (Ctrl+C to stop)")
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
+    return 0
+
+
+def cmd_status(_args: argparse.Namespace) -> int:
+    tools = {name: bool(shutil.which(name)) for name in ("gcc", "make", "emcc", "docker", "python3", "git")}
+    print(f"Project Dir : {PROJECT_DIR}")
+    print(f"Demo WAV    : {'present' if (PROJECT_DIR / 'build' / 'md16_demo.wav').is_file() else 'not built'}")
+    print(f"WASM Bundle : {'present' if (PROJECT_DIR / 'build' / 'md16.wasm').is_file() else 'not built'}")
+    fwsc = PROJECT_DIR / "build" / "MD16_FM1.fwsc"
+    print(f"FWSC Image  : {f'present ({fwsc.stat().st_size} B)' if fwsc.is_file() else 'not built'}")
+    print("Toolchains  : " + ", ".join(f"{k}={'ok' if v else 'missing'}" for k, v in tools.items()))
+    return 0
+
+
+def cmd_man(_args: argparse.Namespace) -> int:
+    if shutil.which("man") and MAN_PAGE.is_file():
+        return subprocess.run(["man", str(MAN_PAGE)]).returncode
+    if MAN_PAGE.is_file():
+        print(MAN_PAGE.read_text(encoding="utf-8"))
+        return 0
+    print(f"Manual page not found: {MAN_PAGE}", file=sys.stderr)
+    return 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="md16-dev",
+        description="MD-16 Machinedrum-inspired FM-1 firmware build, test, and simulator CLI.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("test", help="Compile C11 core (-Werror), run all unit/stress tests, and render demo WAV")
+    sub.add_parser("wasm", help="Compile browser WASM module (local emcc or emscripten/emsdk Docker)")
+    sub.add_parser("fwsc", help="Compile & pack flashable AC791N build/MD16_FM1.fwsc via md16-jieli Docker")
+    p_sim = sub.add_parser("sim", help="Serve the interactive 240x240 TFT browser simulator")
+    p_sim.add_argument("--port", type=int, default=8791, help="Local HTTP port (default: 8791)")
+    sub.add_parser("status", help="Show MD-16 build artifacts and toolchain availability")
+    sub.add_parser("man", help="Display the md16-dev(1) manual page")
+
+    args = parser.parse_args(argv)
+    dispatch = {
+        "test": cmd_test,
+        "wasm": cmd_wasm,
+        "fwsc": cmd_fwsc,
+        "sim": cmd_sim,
+        "status": cmd_status,
+        "man": cmd_man,
+    }
+    return dispatch[args.command](args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

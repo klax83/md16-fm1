@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>MD-16 v3 // Interactive Physical FM-1 Coach &amp; Controller</title>
+<style>
+  :root {
+    --bg: #0E0F12;
+    --panel: #17191E;
+    --card: #22252C;
+    --pink: #D81000;
+    --pink-hi: #FF3818;
+    --orange: #FF5500;
+    --gold: #FFB800;
+    --green: #00E676;
+    --red: #FF3B30;
+    --blue: #2997FF;
+    --purple: #A855F7;
+    --ink: #F4F3EF;
+    --muted: #9BA1A8;
+    --border: #323640;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
+    margin: 0; padding: env(safe-area-inset-top, 8px) 8px 28px;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    font-size: 13.5px;
+  }
+  .wrap { max-width: 1020px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+
+  /* Top Hardware Bar */
+  .topbar {
+    background: var(--pink); color: #111; border-radius: 12px;
+    padding: 9px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px;
+    border: 2px solid #000; box-shadow: 0 3px 0 #000;
+  }
+  .brand { font-weight: 900; font-size: 17px; letter-spacing: 0.04em; margin-right: auto; }
+  .brand small { display: block; font-size: 9.5px; font-weight: 800; opacity: 0.85; letter-spacing: 0.1em; }
+  .status-pill {
+    font-family: ui-monospace, monospace; font-size: 10.5px; font-weight: 900;
+    background: #111; color: var(--pink-hi); padding: 4px 9px; border-radius: 999px;
+  }
+  .status-pill.ok { background: #006629; color: #fff; }
+  .btn {
+    border: 2px solid #111; border-radius: 8px; padding: 7px 11px;
+    font-weight: 800; font-size: 11.5px; cursor: pointer;
+    background: #F4F3EF; color: #111; box-shadow: 0 2px 0 #111;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: none; }
+  .btn-play  { background: var(--green); color: #111; }
+  .btn-stop  { background: var(--red); color: #fff; }
+  .btn-ble   { background: var(--blue); color: #fff; }
+  .btn-usb   { background: var(--orange); color: #fff; }
+  .btn-dark  { background: var(--card); color: var(--ink); border-color: var(--border); box-shadow: 0 2px 0 #000; }
+  .btn-pink  { background: var(--pink); color: #111; }
+  .btn-red   { background: var(--red); color: #fff; }
+
+  /* Interactive Physical Device Learning Stage */
+  .coach-stage {
+    background: #111318; border: 2px solid var(--pink); border-radius: 14px;
+    padding: 10px; box-shadow: 0 0 22px #ff2a9d22;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .zsh-bar {
+    font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 7px;
+    background: #090A0D; border: 1.5px solid #2A2E38; border-radius: 8px; padding: 7px 10px;
+  }
+  .zsh-pfx { color: var(--green); font-weight: 900; }
+  .zsh-ctx { background: var(--pink); color: #111; font-weight: 900; padding: 2px 9px; border-radius: 5px; }
+  .zsh-ctx.idle { background: #262A33; color: var(--pink-hi); }
+  .zsh-ghost { color: #A0AAB8; font-size: 11.5px; }
+
+  /* Top & Bottom Description Lists around the Physical FM-1 */
+  .opt-section-lbl {
+    font-family: ui-monospace, monospace; font-size: 9.5px; font-weight: 900;
+    letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase;
+    margin-bottom: 4px; display: flex; justify-content: space-between;
+  }
+  .opt-list {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 6px;
+  }
+  .opt-item {
+    background: #1B1E26; border: 1.5px solid #303542; border-left: 5px solid var(--pink);
+    border-radius: 7px; padding: 6px 8px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .opt-item:active { transform: scale(0.98); }
+  .opt-item.c-orange { border-left-color: var(--orange); }
+  .opt-item.c-gold   { border-left-color: var(--gold); }
+  .opt-item.c-green  { border-left-color: var(--green); }
+  .opt-item.c-blue   { border-left-color: var(--blue); }
+  .opt-item.c-red    { border-left-color: var(--red); }
+  .opt-item.c-purple { border-left-color: var(--purple); }
+  .opt-key {
+    font-family: ui-monospace, monospace; font-size: 11px; font-weight: 900; color: #fff;
+  }
+  .opt-key span {
+    background: #2C313D; color: var(--pink-hi); padding: 1px 5px; border-radius: 4px; margin-right: 4px;
+  }
+  .opt-desc { font-size: 10.8px; color: #C2C8D4; line-height: 1.3; }
+
+  /* Physical FM-1 SVG Picture */
+  .fm1-picture-wrap {
+    width: 100%; background: #0A0B0E; border-radius: 12px; padding: 4px;
+    border: 1.5px solid #262A34;
+  }
+  .fm1-picture-wrap svg { width: 100%; height: auto; display: block; border-radius: 10px; }
+  .svg-hit { cursor: pointer; }
+  .svg-hit:hover { filter: brightness(1.15); }
+  @keyframes pulseGlow {
+    0%, 100% { stroke-opacity: 1; }
+    50% { stroke-opacity: 0.35; }
+  }
+  .pulse-ring { animation: pulseGlow 0.9s infinite ease-in-out; }
+
+  .sim-bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding-top: 2px; }
+  .sim-bar span { font-size: 10px; color: var(--muted); font-family: ui-monospace, monospace; font-weight: 800; }
+
+  /* Compact Touch Controller Panels Below */
+  .panel {
+    background: var(--panel); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 10px;
+  }
+  .panel-title {
+    font-family: ui-monospace, monospace; font-size: 11px; font-weight: 800;
+    color: var(--pink-hi); letter-spacing: 0.08em; text-transform: uppercase;
+    margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .picker {
+    background: var(--card); color: var(--ink); border: 1.5px solid var(--border);
+    border-radius: 8px; padding: 6px 9px; font-weight: 700; font-size: 12.5px;
+  }
+  .bpm-box {
+    display: flex; align-items: center; gap: 5px; background: var(--card);
+    border: 1.5px solid var(--border); border-radius: 8px; padding: 3px 8px;
+  }
+  .bpm-val { font-family: ui-monospace, monospace; font-weight: 900; font-size: 15px; color: var(--pink-hi); min-width: 50px; text-align: center; }
+
+  .trk-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+  @media (max-width: 640px) { .trk-grid { grid-template-columns: repeat(4, 1fr); } }
+  .trk-btn {
+    background: var(--card); border: 2px solid var(--border); border-radius: 8px;
+    padding: 5px 4px; text-align: center; cursor: pointer;
+  }
+  .trk-btn.sel { border-color: var(--pink); background: #360A22; }
+  .trk-btn.muted { opacity: 0.4; }
+  .trk-num { font-family: ui-monospace, monospace; font-size: 9.5px; color: var(--muted); font-weight: 800; }
+  .trk-name { font-weight: 900; font-size: 11.5px; color: var(--ink); }
+  .trk-actions { display: flex; gap: 3px; justify-content: center; margin-top: 3px; }
+  .mini { font-size: 9px; font-weight: 900; padding: 2px 5px; border-radius: 4px; border: 1px solid #444; background: #141618; color: #ccc; cursor: pointer; }
+  .mini.on-m { background: var(--red); color: #fff; border-color: var(--red); }
+  .mini.on-s { background: var(--gold); color: #111; border-color: var(--gold); }
+
+  .tabs { display: flex; gap: 5px; margin-bottom: 8px; flex-wrap: wrap; }
+  .tab {
+    flex: 1; min-width: 72px; text-align: center; padding: 8px 5px;
+    background: var(--card); border: 2px solid var(--border); border-radius: 8px;
+    font-weight: 900; font-size: 11.5px; cursor: pointer; color: var(--ink);
+  }
+  .tab.act { background: var(--pink); color: #111; border-color: var(--pink-hi); }
+
+  .knob-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  @media (max-width: 640px) { .knob-grid { grid-template-columns: repeat(2, 1fr); } }
+  .knob-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 9px; padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; }
+  .knob-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .knob-lbl { font-family: ui-monospace, monospace; font-weight: 900; font-size: 12.5px; color: var(--pink-hi); }
+  .knob-val { font-family: ui-monospace, monospace; font-weight: 900; font-size: 14px; color: #fff; }
+  .knob-card input[type="range"] { width: 100%; height: 26px; accent-color: var(--pink); cursor: pointer; }
+
+  .step-grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 4px; }
+  @media (max-width: 640px) { .step-grid { grid-template-columns: repeat(8, 1fr); gap: 5px; } }
+  .step-pad {
+    aspect-ratio: 1 / 1.1; border-radius: 6px; border: 2px solid var(--border);
+    background: var(--card); color: var(--muted); font-family: ui-monospace, monospace;
+    font-weight: 900; font-size: 11.5px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .step-pad.beat { border-color: #666; }
+  .step-pad.on { background: var(--pink); color: #111; border-color: var(--pink-hi); box-shadow: 0 0 8px #ff2a9d66; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- TOP HEADER -->
+  <div class="topbar">
+    <div class="brand">MD-16 v3 <small>INTERACTIVE PHYSICAL FM-1 COACH &amp; CONTROLLER</small></div>
+    <span id="connStatus" class="status-pill">DISCONNECTED</span>
+    <span id="midiDiag" class="status-pill" style="background:#222;color:#FFD166">TX:0 RX:0</span>
+    <button class="btn btn-play" id="btnBridge">SAFARI BRIDGE</button>
+    <button class="btn btn-ble" id="btnBle">BLE</button>
+    <button class="btn btn-usb" id="btnUsb">USB-MIDI</button>
+    <button class="btn btn-dark" id="btnSync">SYNC</button>
+  </div>
+
+  <!-- INTERACTIVE PHYSICAL FM-1 LEARNING STAGE -->
+  <div class="coach-stage">
+    <div class="zsh-bar">
+      <span class="zsh-pfx">md16 &gt;</span>
+      <span id="zshCtx" class="zsh-ctx idle">READY</span>
+      <span id="zshGhost" class="zsh-ghost">Press or hold ANY button on your FM-1 — available combos light up on the picture + lists below!</span>
+    </div>
+
+    <!-- TOP DESCRIPTION LIST (Knobs & Upper Buttons) -->
+    <div>
+      <div class="opt-section-lbl"><span>&#9650; UPPER CONTROLS &amp; KNOB OPTIONS</span><span id="topCount"></span></div>
+      <div class="opt-list" id="topOptList"></div>
+    </div>
+
+    <!-- PHYSICAL M-VAVE FM-1 PICTURE (Live Vector SVG) -->
+    <div class="fm1-picture-wrap" id="fm1SvgWrap"></div>
+
+    <!-- BOTTOM DESCRIPTION LIST (Lower Buttons & Piano Keys) -->
+    <div>
+      <div class="opt-section-lbl"><span>&#9660; LOWER BUTTONS &amp; KEYBOARD OPTIONS</span><span id="botCount"></span></div>
+      <div class="opt-list" id="botOptList"></div>
+    </div>
+
+    <!-- TAP TO PREVIEW ANY MODIFIER -->
+    <div class="sim-bar">
+      <span>TAP TO PREVIEW:</span>
+      <button class="btn btn-dark" style="padding:3px 8px;font-size:10px" data-sim="NONE">NORMAL</button>
+      <button class="btn btn-dark" style="padding:3px 8px;font-size:10px" data-sim="GLO">HOLD GLO</button>
+      <button class="btn btn-dark" style="padding:3px 8px;font-size:10px" data-sim="STEP">HOLD STEP</button>
+      <button class="btn btn-dark" style="padding:3px 8px;font-size:10px" data-sim="HOME">HOLD HOME</button>
+      <button class="btn btn-dark" style="padding:3px 8px;font-size:10px" data-sim="REC">HOLD REC</button>
+      <button class="btn btn-dark" style="padding:3px 8px;font-size:10px" data-sim="MONO">HOLD MONO</button>
+      <button class="btn btn-dark" style="padding:3px 8px;font-size:10px" data-sim="OP2">HOLD OP2</button>
+      <button class="btn btn-dark" style="padding:3px 8px;font-size:10px" data-sim="PAT">PAT MODE</button>
+      <button class="btn btn-dark" style="padding:3px 8px;font-size:10px" data-sim="MUTE">MUTE MODE</button>
+    </div>
+  </div>
+
+  <!-- TRANSPORT, KIT, PATTERN & BANK -->
+  <div class="panel">
+    <div class="row">
+      <button class="btn btn-play" id="btnPlay">&#9654; PLAY</button>
+      <div class="bpm-box">
+        <button class="btn btn-dark" id="bpmDown" style="padding:3px 8px">-</button>
+        <span class="bpm-val" id="bpmVal">120.0</span>
+        <button class="btn btn-dark" id="bpmUp" style="padding:3px 8px">+</button>
+        <input type="range" id="bpmSlider" min="400" max="2400" step="5" value="1200" style="width:90px;accent-color:#D81000">
+      </div>
+      <select id="kitSel" class="picker"></select>
+      <button class="btn btn-dark" id="btnRenameKit" style="padding:5px 8px;font-size:11px">RENAME</button>
+      <select id="patSel" class="picker"></select>
+      <button class="btn btn-dark" id="btnBank">BANK A</button>
+      <button class="btn btn-dark" id="btnSong">SONG: OFF</button>
+      <button class="btn btn-pink" id="btnReload">RELOAD KIT</button>
+      <button class="btn btn-dark" id="btnSaveFlash">SAVE FLASH</button>
+      <button class="btn btn-red" id="btnClrPat">CLR PAT</button>
+    </div>
+  </div>
+
+  <!-- 16 TRACKS + 23 MACHINE PICKER -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>16 TRACKS (TAP TO SELECT &amp; AUDITION)</span>
+      <select id="machSel" class="picker" style="padding:4px 8px;font-size:12px"></select>
+    </div>
+    <div class="trk-grid" id="trkGrid"></div>
+  </div>
+
+  <!-- ALL 8 KNOBS AT ONCE -->
+  <div class="panel">
+    <div class="tabs" id="pageTabs">
+      <div class="tab act" data-p="0">SYN (A–H)</div>
+      <div class="tab" data-p="1">TRACK FX (A–H)</div>
+      <div class="tab" data-p="2">LFO / ROUTE (A–H)</div>
+      <div class="tab" data-p="3">MASTER FX (A–H)</div>
+    </div>
+    <div class="knob-grid" id="knobGrid"></div>
+  </div>
+
+  <!-- 64-STEP SEQUENCER GRID -->
+  <div class="panel">
+    <div class="panel-title">
+      <span id="stepTitle">STEPS 01–16 (TRK 01)</span>
+      <div class="row" style="gap:4px">
+        <button class="btn btn-dark bar-btn" data-bar="0" style="padding:4px 8px">1–16</button>
+        <button class="btn btn-dark bar-btn" data-bar="1" style="padding:4px 8px">17–32</button>
+        <button class="btn btn-dark bar-btn" data-bar="2" style="padding:4px 8px">33–48</button>
+        <button class="btn btn-dark bar-btn" data-bar="3" style="padding:4px 8px">49–64</button>
+        <select id="lenSel" class="picker" style="padding:3px 6px;font-size:11px">
+          <option value="16">16 STP</option><option value="32">32 STP</option>
+          <option value="48">48 STP</option><option value="64" selected>64 STP</option>
+        </select>
+        <button class="btn btn-dark" id="btnClrTrk" style="padding:4px 8px">CLR TRK</button>
+      </div>
+    </div>
+    <div class="step-grid" id="stepGrid"></div>
+  </div>
+
+  <!-- LOCAL AUDIO FILE -> FM-1 USER ROM INJECTOR (16 PERSISTENT FLASH SLOTS) -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>USER ROM SAMPLE INJECTOR (.WAV / .MP3 / .M4A &rarr; FM-1 FLASH)</span>
+      <span id="romStatus" style="color:var(--green);font-size:10.5px">READY (16 SLOTS &bull; 22.05 kHz &mu;-LAW)</span>
+    </div>
+    <div class="row">
+      <select id="romSlotSel" class="picker"></select>
+      <input type="file" id="romFile" accept="audio/*,.wav,.mp3,.m4a,.aiff" class="picker" style="max-width:230px">
+      <button class="btn btn-pink" id="btnInjectRom">INJECT TO FM-1 ROM</button>
+      <button class="btn btn-dark" id="btnLoadRom">LOAD SLOT TO RAM-PL</button>
+      <button class="btn btn-dark" id="btnAssignRamPl">SET TRK &rarr; RAM-PL</button>
+    </div>
+    <div style="margin-top:7px;background:#0D0F12;border-radius:6px;height:10px;overflow:hidden;border:1px solid #303542">
+      <div id="romProgBar" style="width:0%;height:100%;background:var(--pink);transition:width 0.08s"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BLE_MIDI_SVC  = "03b80e5a-ede8-4b33-a751-6ce34ec4c700";
+const BLE_MIDI_CHAR = "7772e5db-3868-4112-a1a9-f2669d106bf3";
+
+const TRK_NAMES = ["KICK","SNAR","HI-T","MD-T","LO-T","CLAP","RIM","CWBL","CLHH","OPHH","FMHH","FMPR","MODL","PLCK","E12","SUB"];
+const KIT_NAMES = [
+  "K01 MD-16","K02 MD-909","K03 MD-808","K04 DUB-X11","K05 IND-FM","K06 GLITCH","K07 ACID","K08 AMBIENT",
+  "K09 USER","K10 USER","K11 USER","K12 USER","K13 USER","K14 USER","K15 USER","K16 USER"
+];
+const MACHINES = [
+  [0,"TRX-BD (Analog Kick)"],[1,"TRX-SD (Analog Snare)"],[2,"TRX-CH (Closed Hat)"],[3,"TRX-OH (Open Hat)"],
+  [4,"TRX-CP (Clap)"],[5,"TRX-TM (Tom)"],[6,"TRX-CB (Cowbell)"],[7,"TRX-RS (Rimshot)"],
+  [8,"EFM-BD (FM Kick)"],[9,"EFM-SD (FM Snare)"],[10,"EFM-HH (FM Hat)"],[11,"EFM-PR (FM Perc)"],
+  [25,"EFM-XT (X.11 Melodic FM)"],[12,"PI-MOD (Modal Bell)"],[13,"PI-KS (Plucked String)"],
+  [14,"GND-SN (8-Wave Poly)"],[15,"GND-NS (Bit Noise)"],[16,"GND-IM (Impulse)"],
+  [24,"NFX-UC (X.11 4V Chord)"],[26,"BCTR (X.11 Bit-Glitch)"],
+  [17,"E12-RM (14 ROM Hits)"],[18,"RAM-RC (UW Sampler)"],[19,"RAM-PL (UW Reverse Slicer)"]
+];
+const MACH_SHORT = Object.fromEntries(MACHINES.map(([id, n]) => [id, n.split(" ")[0]]));
+const SYN_LABELS = {
+  0:["PITCH","DECAY","SWEEP","CLICK"], 1:["PITCH","DECAY","SNARE","TONE"],
+  2:["PITCH","DECAY","METAL","HIPASS"], 3:["PITCH","DECAY","METAL","HIPASS"],
+  4:["TONE","DECAY","SPACE","BURSTS"], 5:["PITCH","DECAY","BEND","DRIVE"],
+  14:["PITCH","DECAY","WAVE","FILTER"], 17:["SAMPLE","PITCH","START","DECAY"],
+  18:["LENGTH","GAIN","THRESH","MODE"], 19:["PITCH","DECAY","START","END"],
+  24:["PITCH","DECAY","CHORD","DETUNE"], 26:["PITCH","DECAY","RING","CRUSH"]
+};
+const PAGE_LABELS = [
+  ["PITCH","DECAY","FM MOD","TONE","RETRIG","R-TIME","FILTER","FX SEND"],
+  ["DISTORT","CRUSH","FILTER","FX SEND","RESO Q","EQ FREQ","EQ GAIN","RINGMOD"],
+  ["VOLUME","PAN","LFO SPD","LFO DPT","LFO DST","LFO WAV","FX BAL","CHOKE"],
+  ["ECHO TM","ECHO FB","REV DEC","REV LVL","ECHO FL","ECHO LV","COMP TH","COMP RT"]
+];
+
+// Exact M-VAVE FM-1 physical layout (from fm1_open/sdk/Simulator.js)
+const HW_ENCODERS = [
+  ["MASTER",    105, 100], ["SELECT",    215, 100],
+  ["PRESETS",   105, 205], ["ALGORITHM", 215, 205],
+  ["KNOB 1",    610, 100], ["KNOB 2",    714, 100],
+  ["KNOB 3",    818, 100], ["KNOB 4",    922, 100]
+];
+const HW_BUTTONS = [
+  ["OCT -", 60,258,90,34],  ["OCT +",170,258,90,34],
+  ["FX",   582,174,54,48],  ["SEL",  645,174,54,48], ["ENV",  708,174,54,48],
+  ["LFO",  771,174,54,48],  ["EDIT", 834,174,54,48], ["GLO",  897,174,54,48],
+  ["HOME", 582,236,54,48],  ["SAVE", 645,236,54,48], ["ARP",  708,236,54,48],
+  ["SEQ",  771,236,54,48],  ["PLAY", 834,236,54,48], ["REC",  897,236,54,48]
+];
+const HW_BKEYS = [
+  ["OP1",1],["OP2",2],["OP3",3],["OP4",5],["OP5",6],["OP6",8],
+  ["PITCH",9],["GLOBAL",10],["MONO",12],["POLY",13],["F#5",15]
+];
+const COL = {
+  pink:"#FF2A9D", orange:"#FF5500", gold:"#FFB800",
+  green:"#00E676", red:"#FF3B30", blue:"#2997FF", purple:"#A855F7"
+};
+
+const state = {
+  playing: 0, bpm10: 1200, bank: 0, pat: 0, kit: 0, selTrk: 0,
+  muteMask: 0, songOn: 0, page: 0, row: 0, bar: 0, trkLen: 64,
+  machId: 0, params: new Uint8Array(8),
+  fx: new Uint8Array(8), rte: new Uint8Array(8), mst: new Uint8Array(8),
+  trigBits: 0n,
+  hwBtns: 0, recentBtns: 0, heldStep: 127, heldBkey: 127, modeBits: 1, pageBits: 0, simMod: "AUTO", simStep: -1
+};
+let recentBtnTimer = null;
+
+const WORKFLOWS = {
+  GLO: {
+    ctx: "GLO HELD +",
+    ghost: "Every glowing control on the FM-1 picture shows its Shift action:",
+    held: ["GLO"],
+    hl: {
+      "KNOB 1":["CTRL-ALL","red"], "KNOB 2":["CTRL-ALL","red"], "KNOB 3":["CTRL-ALL","red"], "KNOB 4":["CTRL-ALL","red"],
+      "SELECT":["FLIP ROW","orange"], "PRESETS":["FINE BPM","orange"], "ALGORITHM":["FLIP ROW","orange"],
+      "FX":["A/S/W","green"], "SEL":["PAT LEN","gold"], "ENV":["NEXT KIT","pink"],
+      "LFO":["LFO MOD","blue"], "EDIT":["Q-MENU","pink"],
+      "HOME":["RELOAD!","green"], "SAVE":["FLSH SAV","blue"], "ARP":["10V POLY","purple"],
+      "SEQ":["SONG","blue"], "PLAY":["FILL!","green"], "REC":["LIVE REC","red"],
+      "OCT -":["BANK -","blue"], "OCT +":["BANK +","blue"], "WHITE_ALL":["TRK 1-16","gold"]
+    },
+    top: [
+      ["KNOB 1-4", "Control-All (Morph all 16 tracks live!)", "red", null],
+      ["ENV", "Switch to Next Complete Kit (K01-K16)", "pink", () => sendSysex([0x23, (state.kit+1)&15])],
+      ["EDIT", "Open 3-Page Menu: QUICK 1/3 • MASTER 2/3 • TOOLS 3/3 (Euclid/ClkOut/Nudge)", "pink", null],
+      ["SEL", "Cycle Pattern Length (16 / 32 / 48 / 64)", "gold", null],
+      ["FX", "Cycle Accent / Slide / Swing Step Grids", "green", null],
+      ["LFO", "Cycle LFO Trigger Mode (FREE / TRIG / HOLD)", "blue", null],
+      ["PRESETS", "Fine 0.1 BPM Tempo Adjust", "orange", null],
+      ["SELECT / ALG", "Flip Active Row (TOP A-D <-> BOT E-H)", "orange", null]
+    ],
+    bot: [
+      ["HOME", "Instant Atomic Reload Kit (Double-tap HOME anytime = PANIC!)", "green", () => sendSysex([0x26, 2])],
+      ["SAVE", "Save All 16 Kits & Patterns to Flash", "blue", () => sendSysex([0x26, 4])],
+      ["SEQ", "Enter / Toggle 64-Row Song Mode", "blue", () => sendSysex([0x26, 7])],
+      ["REC", "Toggle Live Record Overdub (LREC)", "red", null],
+      ["ARP", "Jump Straight to 10-Voice Poly Chords", "purple", null],
+      ["PLAY", "Hold for X.11 FILL Conditional Triggers", "green", null],
+      ["OCT - / +", "Switch Flash Banks A / B / C / D", "blue", () => sendSysex([0x26, 9])],
+      ["01 - 16", "Silent Instant Track Select (Any Mode)", "gold", null]
+    ]
+  },
+  STEP: {
+    ctx: "STEP HELD +",
+    ghost: "Lock unique parameters, snare-roll retrigs, conditions, or micro-timing to held step(s):",
+    held: [],
+    hl: {
+      "KNOB 1":["P-LOCK 1","red"], "KNOB 2":["P-LOCK 2","red"], "KNOB 3":["P-LOCK 3","red"], "KNOB 4":["P-LOCK 4","red"],
+      "SELECT":["RTRG 0-15","purple"], "PRESETS":["COND 0-11","purple"],
+      "OCT -":["MICRO -","blue"], "OCT +":["MICRO +","blue"], "SEL":["RTRG/TIM","gold"]
+    },
+    top: [
+      ["KNOB 1-4", "Parameter-Lock any synth/FX/LFO dial to held step(s)!", "red", null],
+      ["SELECT", "Dial Per-Step Retrig Roll Count (0-15)", "purple", null],
+      ["PRESETS", "Dial X.11 Conditional Trig (Prob / FILL / 1:2..4:4)", "purple", null],
+      ["SEL (Re-tap)", "Access E:RTRG & F:RTIM on BOT row", "gold", null]
+    ],
+    bot: [
+      ["OCT - / +", "Nudge Step Micro-Timing (-24..+24 ticks)", "blue", null],
+      ["HOLD MULTIPLE", "Hold 2+ white keys + turn KNOB 1-4 to P-Lock all at once!", "pink", null]
+    ]
+  },
+  HOME: {
+    ctx: "HOME HELD +",
+    ghost: "Turn ALGORITHM to scroll all 16 Kits live without stopping the groove!",
+    held: ["HOME"],
+    hl: { "ALGORITHM":["16 KITS!","pink"] },
+    top: [
+      ["ALGORITHM", "Scroll Forward / Backward through all 16 Kits (K01-K16) live!", "pink", null]
+    ],
+    bot: [
+      ["TAP HOME", "Safe Escape back to Main 4-Knob screen (keeps all edits)", "green", null]
+    ]
+  },
+  REC: {
+    ctx: "REC HELD +",
+    ghost: "Tap OCT - or OCT + to rotate the entire active track (trigs + P-Locks) left or right!",
+    held: ["REC"],
+    hl: { "OCT -":["ROTATE <-","blue"], "OCT +":["ROTATE ->","blue"] },
+    top: [
+      ["TAP REC", "Cycle Play Mode: PADS -> SWIPE STEP -> 10V POLY", "red", null]
+    ],
+    bot: [
+      ["OCT -", "Rotate Active Track Left 1 Step (moves P-Locks too!)", "blue", null],
+      ["OCT +", "Rotate Active Track Right 1 Step (moves P-Locks too!)", "blue", null]
+    ]
+  },
+  MONO: {
+    ctx: "MONO (CLEAR) HELD +",
+    ghost: "Clear entire Pattern, active Track, or individual Step P-Locks:",
+    held: ["MONO"],
+    hl: { "HOME":["CLR PAT!","red"], "GLO":["CLR TRK","red"], "WHITE_ALL":["CLR PLK","orange"] },
+    top: [
+      ["GLO", "Clear Active Track Trigs", "red", () => sendSysex([0x26, 6])]
+    ],
+    bot: [
+      ["HOME", "Clear Entire Active Pattern to Blank!", "red", () => sendSysex([0x26, 5])],
+      ["01 - 16", "Clear Parameter Locks on Tapped Step(s)", "orange", null]
+    ]
+  },
+  OP2: {
+    ctx: "OP2 (EXCLUDE) HELD +",
+    ghost: "Tap white keys 01-16 to protect tracks (like Kick/Bass) from Control-All!",
+    held: ["OP2"],
+    hl: { "WHITE_ALL":["EXCL TRK","gold"], "ARP":["CTRL-ALL","orange"] },
+    top: [
+      ["ARP", "Toggle Latched Control-All Mode", "orange", null]
+    ],
+    bot: [
+      ["01 - 16", "Toggle Track Immunity (EX) from Control-All", "gold", null]
+    ]
+  },
+  PAT: {
+    ctx: "PAT MODE ACTIVE >",
+    ghost: "Tap white keys 01-16 to switch or live-chain patterns!",
+    held: ["SEQ"],
+    hl: { "WHITE_ALL":["PAT 1-16","blue"], "HOME":["EXIT PAT","green"], "GLO":["+1-4=BNK","pink"] },
+    top: [
+      ["GLO + 01-04", "Switch Flash Banks A / B / C / D", "pink", null]
+    ],
+    bot: [
+      ["01 - 16", "Jump to Pattern (stopped) or Live-Chain (playing)", "blue", null],
+      ["HOME", "Exit Pattern Mode back to Main", "green", null]
+    ]
+  },
+  MUTE: {
+    ctx: "MUTE MODE ACTIVE >",
+    ghost: "Tap 01-16 to Mute/Unmute tracks — Hold GLO + 01-16 to SOLO!",
+    held: ["OP1"],
+    hl: { "WHITE_ALL":["MUTE/SOLO","green"], "GLO":["+KEY=SOLO","pink"], "HOME":["EXIT MUTE","green"] },
+    top: [
+      ["GLO + 01-16", "X.06 SOLO Mode (isolates tapped track; tap again to un-solo)", "pink", null]
+    ],
+    bot: [
+      ["01 - 16", "Mute / Unmute Tracks 01-16 live", "green", null],
+      ["HOME / OP1", "Exit Mute Mode", "green", null]
+    ]
+  },
+  NONE: {
+    ctx: "NORMAL MODE",
+    ghost: "Hold GLO on your FM-1 to light up all Shift combos — or tap any control on the picture!",
+    held: [],
+    hl: {
+      "GLO":["HOLD=FN","pink"], "ALGORITHM":["23 MCHS","purple"],
+      "KNOB 1":["A / E","blue"], "KNOB 2":["B / F","orange"], "KNOB 3":["C / G","gold"], "KNOB 4":["D / H","green"],
+      "PLAY":["PLAY/STP","green"], "REC":["MODE","red"]
+    },
+    top: [
+      ["KNOB 1-4", "Edit Active 4 Params (Re-tap SEL/ENV/LFO/FX to flip A-D <-> E-H)", "blue", null],
+      ["ALGORITHM", "Browse all 23 Live Sound Engines (TRX, EFM, NFX-UC, UW)", "purple", null],
+      ["SELECT / PRESETS", "SELECT = Track 01-16 • PRESETS = Tempo BPM", "gold", null],
+      ["GLO (HOLD)", "Hold to reveal & light up all 14 Shift combos!", "pink", () => { state.simMod="GLO"; renderCoach(); }]
+    ],
+    bot: [
+      ["PLAY / REC", "PLAY = Start/Stop • REC = Cycle PADS -> SWIPE STEP -> 10V POLY", "green", null],
+      ["HOME / FX", "HOME x2 = PANIC • FX (x3) = All 13 Master FX (A-D / E-H / I-L) • GLO+OP1 = Unmute All", "blue", null],
+      ["01 - 16", "Play 16 Drum Pads (PADS) or Swipe-Paint Beats (STEP)", "pink", null],
+      ["BLACK KEYS", "OP1=Mute • OP2=Excl • OP3-6=Pages • PITCH/GLO=Copy/Paste • MONO=Clr • F#5=Reload", "orange", null]
+    ]
+  }
+};
+
+function detectWorkflow() {
+  if (state.simMod !== "AUTO") return state.simMod;
+  const b = state.hwBtns;
+  if ((b >> 7) & 1) return "GLO";
+  if (state.heldBkey === 8) return "MONO";
+  if (state.heldBkey === 1) return "OP2";
+  if (state.heldStep < 64) return "STEP";
+  if ((b >> 8) & 1) return "HOME";
+  if ((b >> 13) & 1) return "REC";
+  if ((state.modeBits >> 2) & 1) return "PAT";
+  if ((state.modeBits >> 3) & 1) return "MUTE";
+  return "NONE";
+}
+
+function renderFM1Svg(wfKey, wf) {
+  const hl = wf.hl || {};
+  const heldSet = new Set(wf.held || []);
+  const hasFocus = wfKey !== "NONE";
+  const pageNames = ["SYN","FX ","RTE","MST"];
+  const curPage = pageNames[state.page & 3] + " " + (state.row ? "E-H" : "A-D");
+  const curMode = wfKey === "GLO" ? "GLO!" : (wfKey === "PAT" ? "PAT " : (wfKey === "MUTE" ? "MUTE" : ((state.modeBits&2) ? "POLY" : ((state.modeBits&1) ? "PADS" : "STEP"))));
+  const arr = [state.params, state.fx, state.rte, state.mst][state.page];
+  const baseL = PAGE_LABELS[state.page].slice();
+  if (state.page === 0 && SYN_LABELS[state.machId]) for (let i=0;i<4;i++) baseL[i]=SYN_LABELS[state.machId][i];
+  const off = state.row ? 4 : 0;
+
+  let s = `<svg viewBox="0 0 1000 540" xmlns="http://www.w3.org/2000/svg">`;
+  s += `<rect x="8" y="8" width="984" height="524" rx="22" fill="#23262D" stroke="#454B59" stroke-width="3"/>`;
+  s += `<rect x="16" y="16" width="968" height="508" rx="16" fill="#2A2E37" stroke="#14161A" stroke-width="2"/>`;
+  s += `<text x="48" y="40" font-family="Inter,sans-serif" font-weight="900" font-size="13" letter-spacing="2" fill="#C8CEDB">M-VAVE FM-1 // MD-16 v3</text>`;
+  s += `<text x="952" y="40" text-anchor="end" font-family="ui-monospace,monospace" font-weight="800" font-size="11" fill="#FF77C8">LIVE HARDWARE COACH</text>`;
+
+  // Live Authentic Machinedrum MKII Red 240x240 LCD Screen inside bezel
+  const sx=294, sy=50, sw=246, sh=246;
+  s += `<rect x="${sx-7}" y="${sy-7}" width="${sw+14}" height="${sh+14}" rx="10" fill="#0B0C0E" stroke="#111" stroke-width="2"/>`;
+  s += `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="4" fill="#D81000"/>`;
+  s += `<rect x="${sx}" y="${sy}" width="${sw}" height="28" fill="#000"/>`;
+  s += `<text x="${sx+6}" y="${sy+19}" font-family="ui-monospace,monospace" font-weight="900" font-size="11.5" fill="#FF3818">${state.playing?"&gt;":"#"}${(state.bpm10/10).toFixed(1)} ${["A","B","C","D"][state.bank&3]}${String(state.pat+1).padStart(2,"0")}</text>`;
+  s += `<text x="${sx+106}" y="${sy+18}" font-family="ui-monospace,monospace" font-weight="800" font-size="9.5" fill="#FFF">${KIT_NAMES[state.kit].slice(0,8)}</text>`;
+  s += `<rect x="${sx+182}" y="${sy+4}" width="58" height="20" rx="3" fill="#D81000"/>`;
+  s += `<text x="${sx+211}" y="${sy+18}" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="11" fill="#000">${curMode}</text>`;
+  s += `<text x="${sx+6}" y="${sy+48}" font-family="ui-monospace,monospace" font-weight="900" font-size="13.5" fill="#000">${String(state.selTrk+1).padStart(2,"0")} ${MACH_SHORT[state.machId]||"TRX-BD"}</text>`;
+  s += `<rect x="${sx+136}" y="${sy+32}" width="104" height="22" rx="3" fill="#000"/>`;
+  s += `<text x="${sx+188}" y="${sy+47}" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="12.5" fill="#FFF">${curPage}</text>`;
+  s += `<line x1="${sx}" y1="${sy+56}" x2="${sx+sw}" y2="${sy+56}" stroke="#000" stroke-width="2"/>`;
+  const kc=[[sx+5,sy+61],[sx+125,sy+61],[sx+5,sy+118],[sx+125,sy+118]];
+  kc.forEach(([kx,ky], i) => {
+    const v = arr[off+i] || 0;
+    s += `<rect x="${kx}" y="${ky}" width="116" height="52" rx="4" fill="#E81C00" stroke="#000" stroke-width="2"/>`;
+    s += `<rect x="${kx+4}" y="${ky+5}" width="13" height="14" fill="#000"/>`;
+    s += `<text x="${kx+10.5}" y="${ky+15.5}" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="10" fill="#FF3818">${i+1}</text>`;
+    s += `<text x="${kx+21}" y="${ky+16}" font-family="ui-monospace,monospace" font-weight="900" font-size="11.5" fill="#000">${baseL[off+i]}</text>`;
+    s += `<text x="${kx+111}" y="${ky+16}" text-anchor="end" font-family="ui-monospace,monospace" font-weight="900" font-size="11.5" fill="#000">${v}</text>`;
+    s += `<rect x="${kx+6}" y="${ky+27}" width="104" height="17" fill="#D81000" stroke="#000" stroke-width="2"/>`;
+    s += `<rect x="${kx+10}" y="${ky+31}" width="${Math.round(96*(v/127))}" height="9" fill="#000"/>`;
+  });
+  for (let i=0;i<16;i++) {
+    const px = sx + 5 + i*14 + Math.floor(i/4)*3;
+    const on = ((state.trigBits >> BigInt(state.bar*16 + i)) & 1n) !== 0n;
+    s += `<rect x="${px}" y="${sy+185}" width="11" height="22" fill="${on?"#000":"#E81C00"}" stroke="#000" stroke-width="1.3"/>`;
+  }
+  s += `<line x1="${sx}" y1="${sy+214}" x2="${sx+sw}" y2="${sy+214}" stroke="#000" stroke-width="2"/>`;
+  s += `<text x="${sx+8}" y="${sy+233}" font-family="ui-monospace,monospace" font-weight="900" font-size="10.5" fill="#000">MD-16 v3 MKII RED // B:${["A","B","C","D"][state.bank&3]}</text>`;
+
+  // 8 Encoders / Knobs
+  HW_ENCODERS.forEach(([name, cx, cy]) => {
+    const info = hl[name];
+    const isHl = !!info;
+    const c = isHl ? (COL[info[1]] || COL.pink) : "#4A505E";
+    const op = (hasFocus && !isHl) ? "0.35" : "1";
+    s += `<g opacity="${op}">`;
+    if (isHl) s += `<circle class="pulse-ring" cx="${cx}" cy="${cy}" r="33" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="3.5"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="24" fill="${isHl?c:"#17191E"}" stroke="#000" stroke-width="2.5"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="17" fill="#2A2E37" stroke="${c}" stroke-width="${isHl?3:1.5}"/>`;
+    s += `<line x1="${cx}" y1="${cy-15}" x2="${cx}" y2="${cy-5}" stroke="#FFF" stroke-width="3" stroke-linecap="round"/>`;
+    s += `<text x="${cx}" y="${cy-37}" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="10.5" fill="${isHl?c:"#B8C0CF"}">${name}</text>`;
+    if (isHl) s += `<rect x="${cx-38}" y="${cy+26}" width="76" height="16" rx="4" fill="${c}"/><text x="${cx}" y="${cy+37.5}" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="9.5" fill="#000">${info[0]}</text>`;
+    s += `</g>`;
+  });
+
+  // 14 Panel Buttons (exact 0..13 hardware bit order -> mirrors EVERY physical press & 1.5s tap flash!)
+  HW_BUTTONS.forEach(([name, bx, by, bw, bh], idx) => {
+    const isPhys = ((state.hwBtns >> idx) & 1) !== 0;
+    const isRecent = ((state.recentBtns >> idx) & 1) !== 0;
+    const isHeld = heldSet.has(name) || isPhys || isRecent;
+    const isActiveLed =
+      (idx === 12 && state.playing) ||
+      (idx === 3 && state.page === 0) ||
+      (idx === 4 && state.page === 1) ||
+      (idx === 5 && state.page === 2) ||
+      (idx === 2 && state.page === 3) ||
+      (idx === 10 && ((state.modeBits >> 6) & 1)) ||
+      (idx === 11 && (((state.modeBits >> 2) & 1) || ((state.modeBits >> 4) & 1)));
+    const info = hl[name];
+    const isHl = !!info;
+    const c = isHeld ? "#FFFFFF" : (isHl ? (COL[info[1]] || COL.pink) : (isActiveLed ? "#00E676" : "#363B47"));
+    const op = (hasFocus && !isHeld && !isHl) ? "0.28" : "1";
+    const simTarget = (name==="GLO"||name==="HOME"||name==="REC") ? name : (name==="SEQ" ? "PAT" : "");
+    s += `<g class="svg-hit" data-tap="${simTarget}" opacity="${op}">`;
+    if (isHeld || isHl) s += `<rect class="pulse-ring" x="${bx-6}" y="${by-6}" width="${bw+12}" height="${bh+12}" rx="10" fill="${isHeld?"#FF5500":c}" fill-opacity="0.34" stroke="${c}" stroke-width="4"/>`;
+    s += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="7" fill="${isHeld?"#FF5500":(isHl?c:(isActiveLed?"#123322":"#1C1F26"))}" stroke="${isHeld?"#FFF":(isHl?"#000":(isActiveLed?"#00E676":"#505766"))}" stroke-width="${isActiveLed?2.5:2}"/>`;
+    const subTxt = isPhys ? "PRESSED" : (isRecent ? "TAPPED" : (isHeld ? "HELD" : (isHl ? info[0] : "")));
+    const mainFill = (isHeld) ? "#FFF" : (isHl ? "#000" : (isActiveLed ? "#00E676" : "#E5E9F0"));
+    if (subTxt) {
+      s += `<text x="${bx+bw/2}" y="${by+16}" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="9.5" fill="${mainFill}" opacity="0.88">${name}</text>`;
+      s += `<text x="${bx+bw/2}" y="${by+32}" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="8.8" fill="${mainFill}">${subTxt}</text>`;
+    } else {
+      s += `<text x="${bx+bw/2}" y="${by+bh/2+4}" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="11" fill="${mainFill}">${name}</text>`;
+    }
+    s += `</g>`;
+  });
+
+  // 27-Key Silicone Keyboard
+  const kx0=46, ky0=330, kw=908, kh=168, ww=kw/16;
+  s += `<rect x="${kx0-6}" y="${ky0-6}" width="${kw+12}" height="${kh+12}" rx="10" fill="#121418" stroke="#000" stroke-width="2"/>`;
+  const wAll = hl["WHITE_ALL"];
+  for (let i=0;i<16;i++) {
+    const wx = kx0 + i*ww;
+    const activeStep = (state.heldStep < 64) ? (state.heldStep % 16) : state.simStep;
+    const isStepHeld = (wfKey === "STEP" && activeStep === i);
+    const isHl = !!wAll || isStepHeld;
+    const c = isStepHeld ? "#FF5500" : (wAll ? (COL[wAll[1]] || COL.gold) : "#F0EFEA");
+    const op = (hasFocus && !isHl && wfKey !== "STEP") ? "0.42" : "1";
+    s += `<g class="svg-hit" data-tap="STEP" data-wkey="${i}" opacity="${op}">`;
+    s += `<rect x="${wx+2}" y="${ky0+2}" width="${ww-4}" height="${kh-4}" rx="5" fill="${c}" stroke="#000" stroke-width="1.8"/>`;
+    s += `<text x="${wx+ww/2}" y="${ky0+kh-16}" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="13" fill="${isStepHeld?"#FFF":"#000"}">${String(i+1).padStart(2,"0")}</text>`;
+    if (wAll && i===7) s += `<text x="${wx+ww/2}" y="${ky0+kh-36}" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="10" fill="#000">${wAll[0]}</text>`;
+    s += `</g>`;
+  }
+  const bwk = ww*0.64, bhk = kh*0.56;
+  HW_BKEYS.forEach(([blbl, bnd], bidx) => {
+    const bx = kx0 + bnd*ww - bwk/2;
+    const isHeld = heldSet.has(blbl) || (state.heldBkey === bidx);
+    const info = hl[blbl];
+    const isHl = !!info;
+    const c = isHeld ? "#FF5500" : (isHl ? (COL[info[1]] || COL.pink) : "#1A1C22");
+    const tapT = (blbl==="MONO"||blbl==="OP2") ? blbl : (blbl==="OP1" ? "MUTE" : "");
+    s += `<g class="svg-hit" data-tap="${tapT}">`;
+    if (isHeld || isHl) s += `<rect class="pulse-ring" x="${bx-3}" y="${ky0-1}" width="${bwk+6}" height="${bhk+6}" rx="6" fill="none" stroke="${isHeld?"#FFF":c}" stroke-width="3"/>`;
+    s += `<rect x="${bx}" y="${ky0+2}" width="${bwk}" height="${bhk}" rx="4" fill="${c}" stroke="#000" stroke-width="1.8"/>`;
+    s += `<text x="${bx+bwk/2}" y="${ky0+bhk-12}" text-anchor="middle" font-family="Inter,sans-serif" font-weight="900" font-size="${blbl.length>4?8:9.5}" fill="#FFF">${blbl}</text>`;
+    s += `</g>`;
+  });
+  s += `</svg>`;
+  return s;
+}
+
+function renderOptList(elId, items) {
+  const el = document.getElementById(elId);
+  el.innerHTML = "";
+  items.forEach(([key, desc, col, fn]) => {
+    const div = document.createElement("div");
+    div.className = "opt-item c-" + col;
+    div.innerHTML = `<div class="opt-key"><span>${key}</span></div><div class="opt-desc">${desc}</div>`;
+    if (fn) div.onclick = fn;
+    el.appendChild(div);
+  });
+}
+
+function renderCoach() {
+  const wfKey = detectWorkflow();
+  const wf = WORKFLOWS[wfKey] || WORKFLOWS.NONE;
+  const ctxEl = document.getElementById("zshCtx");
+  const activeStep = (state.heldStep < 64) ? state.heldStep : (state.simStep >= 0 ? state.simStep : -1);
+  const shownMask = state.hwBtns || state.recentBtns;
+  const pressedNames = HW_BUTTONS.filter((_, i) => ((shownMask >> i) & 1) !== 0).map(b => b[0]);
+  ctxEl.textContent = (wfKey === "STEP" && activeStep >= 0) ? `STEP ${String(activeStep+1).padStart(2,"0")} HELD +` :
+                      (wfKey === "NONE" && pressedNames.length > 0) ? `${state.hwBtns?"PRESSED":"TAPPED"}: ${pressedNames.join(" + ")}` : wf.ctx;
+  ctxEl.className = "zsh-ctx" + (wfKey === "NONE" && pressedNames.length === 0 ? " idle" : "");
+  document.getElementById("zshGhost").textContent = wf.ghost;
+  document.getElementById("topCount").textContent = wf.top.length + " AVAILABLE";
+  document.getElementById("botCount").textContent = wf.bot.length + " AVAILABLE";
+  renderOptList("topOptList", wf.top);
+  renderOptList("botOptList", wf.bot);
+
+  const wrap = document.getElementById("fm1SvgWrap");
+  wrap.innerHTML = renderFM1Svg(wfKey, wf);
+  wrap.querySelectorAll(".svg-hit[data-tap]").forEach(node => {
+    const t = node.getAttribute("data-tap");
+    if (!t) return;
+    node.onclick = () => {
+      const wk = node.getAttribute("data-wkey");
+      if (t === "STEP" && wk !== null) {
+        const idx = +wk;
+        if (wfKey === "STEP" && state.simStep === idx) { state.simMod = "NONE"; state.simStep = -1; }
+        else { state.simMod = "STEP"; state.simStep = idx; }
+      } else {
+        state.simStep = -1;
+        state.simMod = (wfKey === t) ? "NONE" : t;
+      }
+      renderCoach();
+    };
+  });
+}
+
+// ── Transport: Safari Bridge + USB-MIDI + BLE-MIDI ──────────────────────────
+let usbOut = null, bleChar = null, wsBridge = null, bleRxBuf = [];
+let txCnt = 0, rxCnt = 0, lastOpHex = "--";
+function updateDiag() {
+  const el = document.getElementById("midiDiag");
+  if (el) el.textContent = `TX:${txCnt} RX:${rxCnt} OP:${lastOpHex}`;
+}
+function setStatus(txt, ok) {
+  const el = document.getElementById("connStatus");
+  el.textContent = txt; el.className = "status-pill" + (ok ? " ok" : "");
+}
+function sendSysex(payload) {
+  const msg = new Uint8Array([0xF0, 0x7D, 0x4D, 0x44, ...payload, 0xF7]);
+  txCnt++; updateDiag();
+  // Native iOS SwiftUI CoreMIDI Bridge (USB-C -> USB-C & native CoreMIDI BLE!)
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.coreMidi) {
+    try { window.webkit.messageHandlers.coreMidi.postMessage(Array.from(msg)); } catch (e) {}
+  }
+  if (wsBridge && wsBridge.readyState === 1) { try { wsBridge.send(msg); } catch (e) {} }
+  if (usbOut) {
+    try { usbOut.send(Array.from(msg)); }
+    catch (e) { try { usbOut.send(msg); } catch (_) {} }
+  }
+  if (bleChar) {
+    // Packetize into <= 20-byte BLE-MIDI chunks (safe for default 23-byte ATT MTU!)
+    const chunks = [];
+    let pos = 0;
+    while (pos < msg.length) {
+      const first = (pos === 0);
+      const maxPayload = first ? 18 : 19; // header (+ timestamp on first)
+      const rem = msg.length - pos;
+      if (rem <= maxPayload) {
+        // Final packet: ends with [0x80, 0xF7]
+        const body = msg.subarray(pos, msg.length - 1);
+        const pkt = new Uint8Array((first ? 2 : 1) + body.length + 2);
+        let o = 0;
+        pkt[o++] = 0x80;
+        if (first) pkt[o++] = 0x80;
+        pkt.set(body, o); o += body.length;
+        pkt[o++] = 0x80; pkt[o++] = 0xF7;
+        chunks.push(pkt);
+        break;
+      } else {
+        const sliceLen = first ? 18 : 19;
+        const body = msg.subarray(pos, pos + sliceLen);
+        const pkt = new Uint8Array((first ? 2 : 1) + body.length);
+        let o = 0;
+        pkt[o++] = 0x80;
+        if (first) pkt[o++] = 0x80;
+        pkt.set(body, o);
+        chunks.push(pkt);
+        pos += sliceLen;
+      }
+    }
+    (async () => {
+      for (const pkt of chunks) {
+        try { await bleChar.writeValueWithoutResponse(pkt); }
+        catch { try { await bleChar.writeValue(pkt); } catch {} }
+      }
+    })();
+  }
+}
+// Exposed for native iOS SwiftUI CoreMIDI incoming SysEx delivery
+window.md16NativeStatus = (txt, ok) => { setStatus(txt, !!ok); if (ok) sendSysex([0x01, 0x7F]); };
+window.md16NativeSysex  = arr => { handleSysex(new Uint8Array(arr)); };
+function handleSysex(data) {
+  if (data.length < 6 || data[0]!==0xF0 || data[1]!==0x7D || data[2]!==0x4D || data[3]!==0x44) return;
+  const op = data[4];
+  rxCnt++; lastOpHex = op.toString(16).toUpperCase().padStart(2, "0"); updateDiag();
+  if (op === 0x10 && data.length >= 26) {
+    state.playing=data[5]; state.bpm10=(data[6]<<7)|data[7]; state.bank=data[8];
+    state.pat=data[9]; state.kit=data[10]; state.selTrk=data[11];
+    state.muteMask=data[12]|(data[13]<<7)|(data[14]<<14); state.songOn=data[15];
+    state.page=data[16]&3; state.row=data[17]&1;
+    renderAll();
+  } else if (op === 0x11 && data.length >= 44) {
+    if (data[5] !== state.selTrk) return;
+    state.machId=data[6];
+    for (let i=0;i<8;i++) state.params[i]=data[7+i];
+    state.fx[0]=state.params[4]; state.fx[1]=state.params[5]; state.fx[2]=state.params[6]; state.fx[3]=state.params[7];
+    state.rte[0]=data[15]; state.rte[1]=data[16]; state.fx[4]=data[17];
+    state.fx[5]=Math.min(127, data[18]*8); state.fx[6]=Math.min(127, data[19]*8); state.fx[7]=Math.min(127, data[20]*8);
+    state.rte[2]=data[24]; state.rte[3]=data[25];
+    state.rte[4]=Math.min(127, Math.round((data[23] & 0x0F) * 128 / 12));
+    state.rte[5]=Math.min(127, Math.round((data[26] & 0x07) * 128 / 6));
+    state.rte[6]=Math.min(127, data[28]*8);
+    state.rte[7]=Math.min(127, (data[29] & 3) * 32);
+    state.params[4]=Math.min(127, data[30]*8); state.params[5]=Math.min(127, data[31]*8);
+    state.trkLen=data[32]||16;
+    let bits=0n;
+    for (let b=0;b<10;b++) bits |= BigInt(data[33+b]&0x7F) << BigInt(b*7);
+    state.trigBits=bits;
+    renderAll();
+  } else if (op === 0x12 && data.length >= 19) {
+    state.mst[0]=data[5]; state.mst[1]=data[6]; state.mst[2]=data[10]; state.mst[3]=data[13];
+    state.mst[4]=data[7]; state.mst[5]=data[8]; state.mst[6]=data[14]; state.mst[7]=data[15];
+    renderKnobs(); renderCoach();
+  } else if (op === 0x13 && data.length >= 11) {
+    state.simMod="AUTO";
+    const newBtns = (data[5]&0x7F)|((data[6]&0x7F)<<7);
+    if (newBtns !== 0) {
+      state.recentBtns = newBtns;
+      if (recentBtnTimer) clearTimeout(recentBtnTimer);
+      recentBtnTimer = setTimeout(() => { state.recentBtns = 0; renderCoach(); }, 1500);
+    }
+    state.hwBtns = newBtns;
+    state.heldStep=data[7]&0x7F; state.heldBkey=data[8]&0x7F;
+    state.modeBits=data[9]&0x7F; state.pageBits=data[10]&0x7F;
+    state.page=state.pageBits&3; state.row=(state.pageBits>>2)&1;
+    renderCoach();
+  } else if (op === 0x14 && data.length >= 7) {
+    const sl = (data[5] & 15) + 1;
+    const st = data[6];
+    document.getElementById("romStatus").textContent =
+      st === 1 ? `SAVED TO FLASH SLOT U${String(sl).padStart(2,"0")}!` :
+      st === 2 ? `LOADED SLOT U${String(sl).padStart(2,"0")} INTO RAM-PL!` :
+      `SLOT U${String(sl).padStart(2,"0")} EMPTY / RAM ONLY`;
+  }
+}
+
+function connectSafariBridge(silent) {
+  if (!location.hostname) return;
+  const url = `ws://${location.hostname}:8091`;
+  try {
+    if (wsBridge) { try { wsBridge.close(); } catch(_){} }
+    const ws = new WebSocket(url);
+    ws.binaryType = "arraybuffer";
+    ws.onopen = () => { wsBridge=ws; setStatus("SAFARI BRIDGE LIVE", true); sendSysex([0x01, 0x7F]); };
+    ws.onmessage = e => { if (e.data instanceof ArrayBuffer) handleSysex(new Uint8Array(e.data)); };
+    ws.onclose = () => { if (wsBridge===ws) wsBridge=null; if (!usbOut && !bleChar) setStatus("DISCONNECTED", false); };
+    ws.onerror = () => { if (!silent) alert("Bridge not reachable at " + url); };
+  } catch (e) { if (!silent) alert(e.message); }
+}
+document.getElementById("btnBridge").onclick = () => connectSafariBridge(false);
+setTimeout(() => connectSafariBridge(true), 200);
+
+function midiPortsToArray(map) {
+  const arr = [];
+  if (!map) return arr;
+  if (typeof map.forEach === "function") {
+    try { map.forEach(p => { if (p) arr.push(p); }); } catch (_) {}
+    if (arr.length) return arr;
+  }
+  if (typeof map.values === "function") {
+    try {
+      const it = map.values();
+      if (Array.isArray(it)) return it;
+      if (it && typeof it.next === "function") {
+        for (let r = it.next(); r && !r.done; r = it.next()) arr.push(r.value);
+        return arr;
+      }
+    } catch (_) {}
+  }
+  if (Array.isArray(map)) return map;
+  return arr;
+}
+let usbRxBuf = [], syncTimer = null;
+function onUsbMidiBytes(raw) {
+  if (!raw || !raw.length) return;
+  for (let i = 0; i < raw.length; i++) {
+    const b = raw[i] & 0xFF;
+    if (b === 0xF0) usbRxBuf = [0xF0];
+    else if (b === 0xF7 && usbRxBuf.length > 0) {
+      usbRxBuf.push(0xF7);
+      handleSysex(new Uint8Array(usbRxBuf));
+      usbRxBuf = [];
+    } else if (b >= 0x80 && b < 0xF8) {
+      usbRxBuf = [];
+    } else if (b < 0x80 && usbRxBuf.length > 0) {
+      usbRxBuf.push(b);
+    }
+  }
+}
+async function connectUsbMidi(silent) {
+  if (!navigator.requestMIDIAccess) {
+    if (!silent) alert("Open this page in WebMIDI Browser (App Store) on iPhone for direct USB-C MIDI, or Chrome/Edge on desktop.");
+    return;
+  }
+  try {
+    const access = await navigator.requestMIDIAccess({ sysex: true });
+    const bindPorts = () => {
+      const outs = midiPortsToArray(access.outputs);
+      const ins  = midiPortsToArray(access.inputs);
+      const out = outs.find(o => /fm1|fm-1|m-vave/i.test(o.name || "")) || outs[0];
+      if (!out) {
+        usbOut = null;
+        if (!wsBridge && !bleChar) setStatus("PLUG IN FM-1 (USB-C)", false);
+        if (!silent) alert("No USB-MIDI device found. Unplug & replug your FM-1 USB-C cable, then tap USB-MIDI.");
+        return;
+      }
+      usbOut = out;
+      if (typeof out.open === "function") { try { Promise.resolve(out.open()).catch(() => {}); } catch (_) {} }
+      for (const inp of ins) {
+        if (typeof inp.open === "function") { try { Promise.resolve(inp.open()).catch(() => {}); } catch (_) {} }
+        if (!inp._md16Bound) {
+          const handler = e => { if (e && e.data) onUsbMidiBytes(e.data); };
+          if (typeof inp.addEventListener === "function") {
+            try { inp.addEventListener("midimessage", handler); } catch (_) { inp.onmidimessage = handler; }
+          } else {
+            inp.onmidimessage = handler;
+          }
+          inp._md16Bound = true;
+        }
+      }
+      setStatus("USB: " + (out.name || "FM-1").slice(0,18), true);
+      sendSysex([0x01, 0x7F]);
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(() => { if (usbOut && rxCnt === 0) sendSysex([0x01, 0x7F]); }, 2000);
+    };
+    access.onstatechange = () => { bindPorts(); };
+    bindPorts();
+    if (!usbOut) setTimeout(bindPorts, 800);
+  } catch (e) {
+    if (!silent) alert("USB-MIDI error: " + e.message);
+  }
+}
+document.getElementById("btnUsb").onclick = () => connectUsbMidi(false);
+document.getElementById("btnSync").onclick = () => sendSysex([0x01, 0x7F]);
+// Auto-connect direct USB-C MIDI in WebMIDI Browser / Chrome when page opens
+if (navigator.requestMIDIAccess) setTimeout(() => connectUsbMidi(true), 250);
+// Hide Safari Bridge button when opened standalone from iPhone Files (file://) or HTTPS
+if (!location.hostname || location.protocol === "https:") {
+  const bb = document.getElementById("btnBridge");
+  if (bb) bb.style.display = "none";
+}
+document.getElementById("btnBle").onclick = async () => {
+  if (!navigator.bluetooth) { alert("On iPhone Safari use SAFARI BRIDGE (no extra app needed!), or open in Bluefy for BLE."); return; }
+  const dev = await navigator.bluetooth.requestDevice({ filters:[{services:[BLE_MIDI_SVC]}], optionalServices:[BLE_MIDI_SVC] });
+  const svc = await (await dev.gatt.connect()).getPrimaryService(BLE_MIDI_SVC);
+  bleChar = await svc.getCharacteristic(BLE_MIDI_CHAR);
+  await bleChar.startNotifications();
+  bleChar.addEventListener("characteristicvaluechanged", e => {
+    const v = new Uint8Array(e.target.value.buffer);
+    for (let i=1;i<v.length;i++) {
+      const b=v[i];
+      if (b===0xF0) bleRxBuf=[0xF0];
+      else if (b===0xF7) { bleRxBuf.push(0xF7); handleSysex(new Uint8Array(bleRxBuf)); bleRxBuf=[]; }
+      else if (b<0x80 && bleRxBuf.length>0) bleRxBuf.push(b);
+    }
+  });
+  setStatus("BLE: " + (dev.name||"FM-1"), true); sendSysex([0x01, 0x7F]);
+};
+
+// Static UI bindings
+const kitSel = document.getElementById("kitSel");
+KIT_NAMES.forEach((n,i) => kitSel.add(new Option(n,i)));
+kitSel.onchange = () => { state.kit=+kitSel.value; sendSysex([0x23, state.kit]); renderCoach(); };
+document.getElementById("btnRenameKit").onclick = () => {
+  const cur = (KIT_NAMES[state.kit] || "USER").slice(0, 8);
+  const nn = prompt("New Kit Name (up to 8 chars):", cur);
+  if (!nn) return;
+  const padded = nn.toUpperCase().slice(0, 8).padEnd(8, " ");
+  const bytes = [0x29];
+  for (let i = 0; i < 8; i++) {
+    const c = padded.charCodeAt(i);
+    bytes.push((c >= 32 && c < 127) ? c : 32);
+  }
+  KIT_NAMES[state.kit] = padded.trim() || "USER";
+  kitSel.options[state.kit].text = KIT_NAMES[state.kit];
+  sendSysex(bytes);
+  renderCoach();
+};
+const patSel = document.getElementById("patSel");
+for (let i=0;i<16;i++) patSel.add(new Option(`PAT ${String(i+1).padStart(2,"0")}`, i));
+patSel.onchange = () => { state.pat=+patSel.value; sendSysex([0x24, state.pat]); renderCoach(); };
+const machSel = document.getElementById("machSel");
+MACHINES.forEach(([id,lbl]) => machSel.add(new Option(lbl, id)));
+machSel.onchange = () => { state.machId=+machSel.value; sendSysex([0x21, state.selTrk, state.machId]); renderKnobs(); renderCoach(); };
+
+document.getElementById("btnPlay").onclick = () => { state.playing^=1; sendSysex([0x26, state.playing]); renderTop(); renderCoach(); };
+function pushBpm(v) { state.bpm10=Math.max(300,Math.min(3000,v)); sendSysex([0x25,(state.bpm10>>7)&0x7F,state.bpm10&0x7F]); renderTop(); renderCoach(); }
+document.getElementById("bpmSlider").oninput = e => pushBpm(+e.target.value);
+document.getElementById("bpmDown").onclick = () => pushBpm(state.bpm10-10);
+document.getElementById("bpmUp").onclick = () => pushBpm(state.bpm10+10);
+document.getElementById("btnBank").onclick = () => sendSysex([0x26, 9]);
+document.getElementById("btnSong").onclick = () => sendSysex([0x26, 7]);
+document.getElementById("btnReload").onclick = () => sendSysex([0x26, 2]);
+document.getElementById("btnSaveFlash").onclick = () => sendSysex([0x26, 4]);
+document.getElementById("btnClrPat").onclick = () => { if (confirm("Clear entire active pattern?")) sendSysex([0x26, 5]); };
+document.getElementById("btnClrTrk").onclick = () => sendSysex([0x26, 6]);
+document.getElementById("lenSel").onchange = e => sendSysex([0x28, 127, +e.target.value]);
+document.querySelectorAll("#pageTabs .tab").forEach(el => { el.onclick = () => { state.page=+el.dataset.p; renderKnobs(); renderCoach(); }; });
+document.querySelectorAll(".bar-btn").forEach(el => { el.onclick = () => { state.bar=+el.dataset.bar; renderSteps(); renderCoach(); }; });
+document.querySelectorAll(".sim-bar button").forEach(b => { b.onclick = () => { state.simMod=b.dataset.sim; renderCoach(); }; });
+
+function renderTop() {
+  const bp = document.getElementById("btnPlay");
+  bp.textContent = state.playing ? "■ STOP" : "▶ PLAY";
+  bp.className = "btn " + (state.playing ? "btn-stop" : "btn-play");
+  document.getElementById("bpmVal").textContent = (state.bpm10/10).toFixed(1);
+  document.getElementById("bpmSlider").value = state.bpm10;
+  kitSel.value = state.kit; patSel.value = state.pat; machSel.value = state.machId;
+  document.getElementById("btnBank").textContent = "BANK " + ["A","B","C","D"][state.bank&3];
+  document.getElementById("btnSong").textContent = "SONG: " + (state.songOn?"ON":"OFF");
+  document.getElementById("lenSel").value = [16,32,48,64].includes(state.trkLen) ? state.trkLen : 64;
+}
+function renderTracks() {
+  const grid = document.getElementById("trkGrid"); grid.innerHTML = "";
+  for (let t=0;t<16;t++) {
+    const muted = ((state.muteMask>>t)&1)!==0;
+    const soloed = (state.muteMask === ((~(1<<t)) & 0xFFFF));
+    const div = document.createElement("div");
+    div.className = "trk-btn" + (t===state.selTrk?" sel":"") + (muted?" muted":"");
+    div.innerHTML = `<div class="trk-num">${String(t+1).padStart(2,"0")}</div><div class="trk-name">${TRK_NAMES[t]}</div>
+      <div class="trk-actions"><span class="mini ${muted?"on-m":""}" data-a="m">M</span><span class="mini ${soloed?"on-s":""}" data-a="s">S</span></div>`;
+    div.onclick = e => {
+      if (e.target.dataset.a==="m") { sendSysex([0x27,t,0]); return; }
+      if (e.target.dataset.a==="s") { sendSysex([0x27,t,1]); return; }
+      state.selTrk=t; sendSysex([0x27,t,3]); sendSysex([0x27,t,2]); renderTracks(); renderCoach();
+    };
+    grid.appendChild(div);
+  }
+}
+function renderKnobs() {
+  document.querySelectorAll("#pageTabs .tab").forEach(el => el.classList.toggle("act", +el.dataset.p===state.page));
+  const grid = document.getElementById("knobGrid"); grid.innerHTML = "";
+  const baseL = PAGE_LABELS[state.page].slice();
+  if (state.page===0 && SYN_LABELS[state.machId]) for (let i=0;i<4;i++) baseL[i]=SYN_LABELS[state.machId][i];
+  const arr = [state.params, state.fx, state.rte, state.mst][state.page];
+  const ltrs = ["A","B","C","D","E","F","G","H"];
+  for (let d=0;d<8;d++) {
+    const card = document.createElement("div"); card.className = "knob-card";
+    const val = arr[d]||0;
+    card.innerHTML = `<div class="knob-top"><span class="knob-lbl">${ltrs[d]}:${baseL[d]}</span><span class="knob-val" id="kv${d}">${val}</span></div>
+      <input type="range" min="0" max="127" value="${val}">`;
+    const sl = card.querySelector("input");
+    sl.oninput = () => { const v=+sl.value; arr[d]=v; document.getElementById("kv"+d).textContent=v; sendSysex([0x20,state.selTrk,state.page,d,v]); };
+    grid.appendChild(card);
+  }
+}
+function renderSteps() {
+  const base = state.bar*16;
+  document.getElementById("stepTitle").textContent = `STEPS ${String(base+1).padStart(2,"0")}–${String(base+16).padStart(2,"0")} (TRK ${String(state.selTrk+1).padStart(2,"0")} ${TRK_NAMES[state.selTrk]})`;
+  document.querySelectorAll(".bar-btn").forEach(el => { el.className="btn bar-btn "+(+el.dataset.bar===state.bar?"btn-pink":"btn-dark"); });
+  const grid = document.getElementById("stepGrid"); grid.innerHTML = "";
+  for (let i=0;i<16;i++) {
+    const s=base+i, on=((state.trigBits>>BigInt(s))&1n)!==0n;
+    const pad = document.createElement("div");
+    pad.className = "step-pad"+(on?" on":"")+(i%4===0?" beat":"");
+    pad.textContent = String(s+1).padStart(2,"0");
+    pad.onclick = () => { state.trigBits^=(1n<<BigInt(s)); sendSysex([0x22,state.selTrk,s,2]); renderSteps(); renderCoach(); };
+    grid.appendChild(pad);
+  }
+}
+// ── Local Audio File -> 22.05 kHz ITU G.711 u-Law ROM Injector ──────────────
+const romSlotSel = document.getElementById("romSlotSel");
+for (let i=0; i<16; i++) romSlotSel.add(new Option(`USER ROM U${String(i+1).padStart(2,"0")}`, i));
+
+function floatToUlaw(sample) {
+  const s = Math.max(-1, Math.min(1, sample));
+  const sign = (s < 0) ? 0x80 : 0x00;
+  let mag = Math.min(32635, Math.floor(Math.abs(s) * 32767)) + 132;
+  let exp = 7;
+  for (let mask = 0x4000; (mag & mask) === 0 && exp > 0; exp--, mask >>= 1) {}
+  const mant = (mag >> (exp + 3)) & 0x0F;
+  return (~(sign | (exp << 4) | mant)) & 0xFF;
+}
+
+document.getElementById("btnLoadRom").onclick = () => {
+  sendSysex([0x33, +romSlotSel.value]);
+};
+document.getElementById("btnAssignRamPl").onclick = () => {
+  state.machId = 19;
+  sendSysex([0x21, state.selTrk, 19]);
+  renderAll();
+};
+let romBusy = false;
+document.getElementById("btnInjectRom").onclick = async () => {
+  if (romBusy) return;
+  const file = document.getElementById("romFile").files[0];
+  if (!file) { alert("Pick a .wav, .mp3, or .m4a file first!"); return; }
+  const slot = +romSlotSel.value;
+  const stEl = document.getElementById("romStatus");
+  const bar  = document.getElementById("romProgBar");
+  const btn  = document.getElementById("btnInjectRom");
+  let ctx = null;
+  romBusy = true; btn.disabled = true; bar.style.width = "0%";
+  try {
+    stEl.textContent = "DECODING & RESAMPLING TO 22.05 kHz...";
+    const raw = await file.arrayBuffer();
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const decoded = await ctx.decodeAudioData(raw);
+    const maxSec = 12288 / 22050;
+    const dur = Math.min(decoded.duration, maxSec);
+    const len = Math.max(256, Math.min(12288, Math.floor(dur * 22050)));
+    const off = new OfflineAudioContext(1, len, 22050);
+    const src = off.createBufferSource();
+    src.buffer = decoded;
+    src.connect(off.destination);
+    src.start(0);
+    const rendered = await off.startRendering();
+    const ch = rendered.getChannelData(0);
+    const ulaw = new Uint8Array(len);
+    for (let i = 0; i < len; i++) ulaw[i] = floatToUlaw(ch[i]);
+
+    stEl.textContent = `STREAMING ${len} SAMPLES TO U${String(slot+1).padStart(2,"0")}...`;
+    sendSysex([0x30, slot, (len >> 7) & 0x7F, len & 0x7F]);
+    await new Promise(r => setTimeout(r, 25));
+
+    const chunkBytes = bleChar ? 16 : 32; // <= 64 nibbles (< 80B FM-1 SysEx limit)
+    const paceMs = bleChar ? 18 : 7;
+    for (let pos = 0; pos < len; pos += chunkBytes) {
+      const end = Math.min(len, pos + chunkBytes);
+      const pkt = [0x31];
+      for (let i = pos; i < end; i++) {
+        pkt.push((ulaw[i] >> 4) & 0x0F, ulaw[i] & 0x0F);
+      }
+      sendSysex(pkt);
+      bar.style.width = Math.round((end / len) * 100) + "%";
+      await new Promise(r => setTimeout(r, paceMs));
+    }
+    sendSysex([0x32, slot]);
+    stEl.textContent = `COMMITTING U${String(slot+1).padStart(2,"0")} TO FM-1 FLASH...`;
+  } catch (e) {
+    stEl.textContent = "ERROR: " + e.message;
+  } finally {
+    if (ctx) { try { ctx.close(); } catch (_) {} }
+    romBusy = false; btn.disabled = false;
+  }
+};
+
+// Hide web-only transport buttons when running inside native iOS CoreMIDI app
+if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.coreMidi) {
+  ["btnBridge","btnBle","btnUsb"].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = "none"; });
+}
+
+function renderAll() { renderCoach(); renderTop(); renderTracks(); renderKnobs(); renderSteps(); }
+renderAll();
+</script>
+</body>
+</html>

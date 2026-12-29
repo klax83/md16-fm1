@@ -1,0 +1,55 @@
+name: Build MD-16 Coach iOS IPA (AltStore / SideStore)
+
+on:
+  push:
+    paths:
+      - "md16/ios/**"
+      - "md16/web/index.html"
+      - ".github/workflows/build-ios-ipa.yml"
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Bundle latest MD-16 Companion UI
+        run: |
+          mkdir -p md16/ios/Resources
+          cp md16/web/index.html md16/ios/Resources/index.html
+
+      - name: Generate Xcode Project
+        working-directory: md16/ios
+        run: xcodegen generate
+
+      - name: Build unsigned iOS .app
+        working-directory: md16/ios
+        run: |
+          xcodebuild \
+            -project MD16Coach.xcodeproj \
+            -scheme MD16Coach \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned MD16Coach.ipa for AltStore / SideStore
+        working-directory: md16/ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/MD16Coach.app Payload/
+          zip -r MD16Coach.ipa Payload
+
+      - name: Upload MD16Coach.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MD16Coach-iOS-IPA
+          path: md16/ios/MD16Coach.ipa

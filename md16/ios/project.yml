@@ -1,0 +1,25 @@
+name: MD16Coach
+options:
+  bundleIdPrefix: io.github.klax83
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  MD16Coach:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+    info:
+      path: Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.klax83.md16coach
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+    dependencies:
+      - sdk: CoreMIDI.framework
+      - sdk: CoreAudioKit.framework
+      - sdk: WebKit.framework

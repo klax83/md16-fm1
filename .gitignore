@@ -1,0 +1,36 @@
+# Upstream SDK, agent configs & local toolchains (not tracked)
+.agents/
+fm1_open/
+md16/toolchain/
+md16/tools/fm1-re/
+md16/tools/unbricker/
+md16/tools/*.tar*
+md16/tools/*.zip
+
+# Internal development & audit scratchpads (kept local only)
+FIRMWARE_EXPLORER.md
+MD16_AUDIT_*.md
+MD16_HW_ABI_AUDIT_*.md
+MD16_DESIGN_SPEC.md
+MD16_V2_MACHINEDRUM_PARITY_PLAN.md
+MD16_VERTEX_REVIEW.md
+
+# Superseded v1/v2 manuals & build artifacts (keep only v3 firmware)
+md16/MD16_V2_OWNERS_MANUAL.*
+md16/build/fwsc_build/
+md16/build/md16_demo.wav
+md16/build/test_md16
+md16/build/MD16_FM1.fwsc
+md16/build/MD16_FM1_v1_baseline.fwsc
+md16/build/MD16_FM1_v2.fwsc
+md16/build/MD16Coach.ipa
+md16/build/md16.js
+md16/build/md16.wasm
+*.o
+*.d
+*.elf
+*.bin
+*.map
+.DS_Store
+__pycache__/
+*.pyc
